@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#7a1636">
+    <title>ZenTalk</title>
+    <script src="../shared/theme.js"></script>
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet" href="css/app.css">
+    <link rel="icon" href="../shared/icon.svg">
+    <script src="../shared/config.js"></script>
+    <script defer src="../shared/vendor/stomp.umd.min.js"></script>
+    <script defer src="../shared/realtime.js"></script>
+    <script defer src="../shared/call-engine.js"></script>
+    <script type="module" src="js/main.js"></script>
+</head>
+<body>
+    <aside id="side"></aside>
+    <div id="side-cover"></div>
+    <div id="frame">
+        <header id="top"></header>
+        <main id="page"></main>
+        <nav id="tabs" aria-label="Main"></nav>
+    </div>
+    <div id="call" hidden></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

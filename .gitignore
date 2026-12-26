@@ -1,0 +1,16 @@
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Java / Maven build output
+**/target/
+*.class
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+**/uploads/
+backup*.sql

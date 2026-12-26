@@ -1,0 +1,66 @@
+spring:
+  config:
+    # Passwords are only in the .env file in the project folder. It never goes to GitHub.
+    import: "optional:file:../../.env[.properties]"
+  application:
+    name: auth-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/zentalk_auth?createDatabaseIfNotExist=true&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # The schema is owned by the Flyway migrations of this service.
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    # V6/V7 may already have been applied by an older video-service.
+    out-of-order: true
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+          starttls:
+            enable: true
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
+  otp:
+    expiry-seconds: 300
+    resend-cooldown-seconds: ${OTP_COOLDOWN_SECONDS:60}
+    max-failed-attempts: 5
+    max-per-hour: ${OTP_MAX_PER_HOUR:10}
+  photo:
+    max-size-bytes: 2097152
+    storage-path: "${PHOTO_STORAGE_PATH:D:\\uploads\\profile}"
+  cors:
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:[*],http://127.0.0.1:[*],http://192.168.*.*:[*],https://abhi4821.github.io}
+  rate-limit:
+    requests-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:60}
+    # true only when the service is reachable through the bundled nginx alone
+    trust-proxy: ${TRUST_PROXY:false}

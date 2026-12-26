@@ -1,0 +1,53 @@
+# Cloud server: docker compose -f docker-compose.yml -f docker-compose.cloud.yml up -d --build
+# Set DOMAIN in .env first. Open ports 80, 443, 3478 (TCP+UDP) and 49160-49260 (UDP).
+x-cloud-env: &cloud
+  ALLOWED_ORIGINS: https://${DOMAIN:?Set DOMAIN in .env}
+
+services:
+  caddy: # gets and renews the HTTPS certificate by itself
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN} --to web:80
+    ports: ["80:80", "443:443"]
+    volumes: [caddy-data:/data]
+    networks: [zentalk]
+    depends_on: [web]
+
+  web:
+    ports: !override ["127.0.0.1:${WEB_PORT:-8080}:80"]
+
+  coturn: # lets calls work on mobile and office networks
+    image: coturn/coturn:4.6
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET}
+      - --realm=${DOMAIN}
+      - --external-ip=$$(detect-external-ip)
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49260
+      - --no-tls
+      - --no-dtls
+      - --no-cli
+      - --no-multicast-peers
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+
+  auth-service:
+    environment: *cloud
+  audio-service:
+    environment: { <<: *cloud, TURN_ENABLED: "true" }
+  video-service:
+    environment: { <<: *cloud, TURN_ENABLED: "true" }
+  ai-service:
+    environment: *cloud
+  voice-service:
+    environment: *cloud
+
+volumes:
+  caddy-data:

@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/auth-frontend/index.html",
+      "permanent": false
+    }
+  ]
+}

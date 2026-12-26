@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <script src="../shared/theme.js"></script>
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="icon" href="../shared/icon.svg">
+    <title>Log in to ZenTalk</title>
+    <link rel="stylesheet" href="assets/css/auth.css">
+    <script src="../shared/config.js"></script>
+    <script type="module" src="assets/js/login.js"></script>
+</head>
+<body>
+    <main class="entry">
+        <aside class="voice-wall">
+            <div class="stack" aria-hidden="true"><zen-mark live></zen-mark><zen-mark live></zen-mark><zen-mark live></zen-mark></div>
+            <p>Meet someone new by voice or video, or talk to an AI character any time.</p>
+        </aside>
+        <div class="entry-form">
+            <section>
+                <h1>Log in</h1>
+                <p>We email you a 6-digit code. No password needed.</p>
+                <form id="loginForm" novalidate>
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input id="email" class="input" type="email" placeholder="you@example.com" autocomplete="email" autofocus required>
+                    </div>
+                    <button id="btn1" class="btn wide" type="submit">Send code</button>
+                </form>
+                <div id="otpSec" class="step" hidden>
+                    <p class="label" id="otpLabel">Enter the code from your email</p>
+                    <div class="otp-box" role="group" aria-labelledby="otpLabel">
+                        <input class="otp-digit" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="Digit 1">
+                        <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2">
+                        <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3">
+                        <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4">
+                        <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5">
+                        <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6">
+                    </div>
+                    <input id="otp" type="hidden">
+                    <button id="btn2" class="btn wide" type="button">Log in</button>
+                    <p>No email? Check spam, or <button id="resend" class="link" type="button">Send a new code</button></p>
+                </div>
+                <p id="msg" role="status" aria-live="polite"></p>
+                <p>New to ZenTalk? <a href="register.html">Create an account</a></p>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

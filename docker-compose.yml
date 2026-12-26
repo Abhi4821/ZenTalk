@@ -1,0 +1,135 @@
+# ZenTalk: docker compose up -d --build   ->  http://localhost:8080
+name: zentalk
+
+x-java: &java
+  mem_limit: 768m
+  restart: unless-stopped
+  networks: [zentalk]
+
+x-env: &env
+  SPRING_PROFILES_ACTIVE: prod
+  DB_URL: jdbc:mysql://mysql:3306/zentalk_auth?createDatabaseIfNotExist=true&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+  DB_USERNAME: ${DB_USERNAME}
+  DB_PASSWORD: ${DB_PASSWORD}
+  JWT_SECRET: ${JWT_SECRET}
+  REDIS_HOST: redis
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:[*],http://127.0.0.1:[*],http://192.168.*.*:[*]}
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: zentalk_auth
+    volumes: [mysql-data:/var/lib/mysql]
+    networks: [zentalk]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [zentalk]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  auth-service:
+    <<: *java
+    build: ./ZenTalk-backend/auth-service
+    environment:
+      <<: *env
+      MAIL_HOST: ${MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS}
+      PHOTO_STORAGE_PATH: /data/photos
+      TRUST_PROXY: "true"
+    volumes: [photos:/data/photos]
+    depends_on:
+      mysql: { condition: service_healthy }
+    healthcheck: # the other services wait until the tables exist
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
+  audio-service:
+    <<: *java
+    build: ./ZenTalk-backend/audio-service
+    environment: &call-env
+      <<: *env
+      TURN_ENABLED: ${TURN_ENABLED:-false}
+      TURN_HOST: ${DOMAIN:-localhost}
+      TURN_SECRET: ${TURN_SECRET:-}
+    depends_on: &call-depends
+      auth-service: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  video-service:
+    <<: *java
+    build: ./ZenTalk-backend/video-service
+    environment: *call-env
+    depends_on: *call-depends
+
+  ai-service:
+    <<: *java
+    build: ./ZenTalk-backend/ZenHas
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL}
+      AUTH_SERVICE_URL: http://auth-service:8081
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:[*],http://127.0.0.1:[*],http://192.168.*.*:[*]}
+    depends_on:
+      auth-service: { condition: service_healthy }
+
+  voice-service:
+    build: ./ZenTalk-frontend/whisper-backend
+    restart: unless-stopped
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:8081
+    networks: [zentalk]
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes: [ollama-models:/root/.ollama]
+    networks: [zentalk]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  ollama-model: # downloads the model once (about 2 GB), then stops
+    image: ollama/ollama:latest
+    restart: on-failure
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL}
+    entrypoint: ["/bin/sh", "-c", "ollama pull \"$$OLLAMA_MODEL\""]
+    networks: [zentalk]
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  web:
+    build: ./ZenTalk-frontend
+    restart: unless-stopped
+    ports: ["${WEB_PORT:-8080}:80"]
+    networks: [zentalk]
+    depends_on: [auth-service, audio-service, video-service, ai-service, voice-service]
+
+networks:
+  zentalk:
+
+volumes:
+  mysql-data:
+  photos:
+  ollama-models:
